@@ -15,7 +15,7 @@ class RoutingService {
     final url = Uri.parse(
         'https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=full&geometries=geojson');
     try {
-      final r = await http.get(url, headers: {'User-Agent': 'ride_app/0.1'});
+      final r = await http.get(url, headers: {'User-Agent': 'obra/0.1'});
       if (r.statusCode != 200) return null;
       final j = jsonDecode(r.body) as Map<String, dynamic>;
       if (j['code'] != 'Ok') return null;

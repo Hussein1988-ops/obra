@@ -10,7 +10,7 @@ class Place {
 
 /// Nominatim (OpenStreetMap). مجاني لكن بحدود استخدام (طلب واحد بالثانية تقريباً).
 class GeocodingService {
-  static const _h = {'User-Agent': 'ride_app/0.1 (contact: you@example.com)'};
+  static const _h = {'User-Agent': 'obra/0.1 (contact: you@example.com)'};
 
   static String _short(String s) =>
       s.split(',').take(3).map((e) => e.trim()).join('، ');

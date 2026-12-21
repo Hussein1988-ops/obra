@@ -8,7 +8,7 @@ const baghdad = LatLng(33.3152, 44.3661);
 /// (مثلاً MapTiler أو Mapbox)، أو استبدل FlutterMap كله بـ google_maps_flutter.
 TileLayer baseTiles() => TileLayer(
       urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      userAgentPackageName: 'com.example.ride',
+      userAgentPackageName: 'com.obra.ride',
     );
 
 Marker pin(LatLng p, IconData icon, Color color, {double size = 38}) => Marker(

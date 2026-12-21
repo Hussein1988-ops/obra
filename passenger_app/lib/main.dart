@@ -14,12 +14,12 @@ class PassengerApp extends StatelessWidget {
   const PassengerApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'تطبيق الراكب',
+        title: 'اوبرا',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
         builder: (c, child) =>
             Directionality(textDirection: TextDirection.rtl, child: child!),
         home: const AuthGate(
-            role: 'passenger', title: 'تطبيق الراكب', home: HomeScreen()),
+            role: 'passenger', title: 'اوبرا', home: HomeScreen()),
       );
 }

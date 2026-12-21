@@ -1,0 +1,77 @@
+name: Build APK
+
+on:
+  workflow_dispatch:   # زر التشغيل اليدوي
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: passenger_app
+            label: "اوبرا"
+          - app: driver_app
+            label: "اوبرا سائق"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Prepare Android project
+        working-directory: ${{ matrix.app }}
+        run: |
+          flutter create --org com.obra --project-name ${{ matrix.app }} .
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application#' "$M"
+          sed -i "s#android:label=\"[^\"]*\"#android:label=\"${{ matrix.label }}\"#" "$M"
+          for G in android/app/build.gradle android/app/build.gradle.kts; do
+            [ -f "$G" ] && sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' "$G" || true
+          done
+
+      - name: Write Firebase options
+        working-directory: ${{ matrix.app }}
+        env:
+          API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
+          APP_ID: ${{ matrix.app == 'passenger_app' && secrets.FIREBASE_APP_ID_PASSENGER || secrets.FIREBASE_APP_ID_DRIVER }}
+        run: |
+          cat > lib/firebase_options.dart <<EOF
+          import 'package:firebase_core/firebase_core.dart';
+
+          class DefaultFirebaseOptions {
+            static const FirebaseOptions currentPlatform = FirebaseOptions(
+              apiKey: '$API_KEY',
+              appId: '$APP_ID',
+              messagingSenderId: '$SENDER_ID',
+              projectId: '$PROJECT_ID',
+            );
+          }
+          EOF
+
+      - name: Get packages and icons
+        working-directory: ${{ matrix.app }}
+        run: |
+          flutter pub get
+          dart run flutter_launcher_icons
+
+      - name: Build APK
+        working-directory: ${{ matrix.app }}
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-apk
+          path: ${{ matrix.app }}/build/app/outputs/flutter-apk/app-release.apk

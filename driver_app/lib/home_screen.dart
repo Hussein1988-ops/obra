@@ -95,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('السائق'),
+          title: const Text('اوبرا سائق'),
           actions: [
             Switch(value: _online, onChanged: _toggle),
             IconButton(

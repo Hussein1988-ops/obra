@@ -14,12 +14,12 @@ class DriverApp extends StatelessWidget {
   const DriverApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'تطبيق السائق',
+        title: 'اوبرا سائق',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(colorSchemeSeed: Colors.orange, useMaterial3: true),
         builder: (c, child) =>
             Directionality(textDirection: TextDirection.rtl, child: child!),
         home: const AuthGate(
-            role: 'driver', title: 'تطبيق السائق', home: HomeScreen()),
+            role: 'driver', title: 'اوبرا سائق', home: HomeScreen()),
       );
 }

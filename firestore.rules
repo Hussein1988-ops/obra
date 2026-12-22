@@ -1,19 +1,82 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+    // السائق عنده اشتراك فعّال؟
+    function driverActive() {
+      let u = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return u.role == 'driver' && 'subscriptionUntil' in u && u.subscriptionUntil > request.time;
     }
-    match /rides/{id} {
+
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      // ما يقدر أحد يكتب subscriptionUntil من التطبيق، فقط الإدارة من لوحة Firebase
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.role in ['passenger', 'driver']
+        && request.resource.data.keys().hasOnly(
+             ['role', 'name', 'phone', 'whatsapp', 'carModel', 'carColor', 'plate', 'photo']);
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['name', 'whatsapp', 'carModel', 'carColor', 'plate', 'photo']);
+    }
+
+    match /config/{doc} {
       allow read: if request.auth != null;
+    }
+
+    match /payments/{id} {
+      allow read: if request.auth != null && resource.data.driverId == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.driverId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount is int
+        && request.resource.data.amount > 0
+        && request.resource.data.keys().hasOnly(
+             ['driverId', 'driverName', 'phone', 'amount', 'type', 'method',
+              'reference', 'status', 'createdAt']);
+    }
+
+    match /rides/{rideId} {
+      allow read: if request.auth != null && (
+        resource.data.passengerId == request.auth.uid ||
+        resource.data.driverId == request.auth.uid ||
+        (resource.data.status == 'requested' && driverActive())
+      );
+
       allow create: if request.auth != null
         && request.resource.data.passengerId == request.auth.uid
         && request.resource.data.status == 'requested';
+
       allow update: if request.auth != null && (
-        resource.data.passengerId == request.auth.uid ||
-        resource.data.driverId == request.auth.uid ||
-        (resource.data.status == 'requested' && request.resource.data.driverId == request.auth.uid)
+        // الراكب: يلغي أو يقيّم فقط
+        (resource.data.passengerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'rating', 'ratingComment'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
+              || request.resource.data.status == 'cancelled')) ||
+        // السائق المعيّن: الحالة وموقعه فقط
+        (resource.data.driverId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'driverLocation'])) ||
+        // سائق باشتراك فعّال يقبل طلب مفتوح
+        (resource.data.status == 'requested'
+          && driverActive()
+          && request.resource.data.status == 'accepted'
+          && request.resource.data.driverId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'driverId', 'driverName', 'driverPhone', 'carInfo',
+                         'driverPhoto', 'driverWhatsapp']))
       );
+
+      // رقم هاتف الراكب: يشوفه الراكب والسائق المعيّن فقط
+      match /contact/{doc} {
+        allow create: if request.auth != null
+          && getAfter(/databases/$(database)/documents/rides/$(rideId)).data.passengerId == request.auth.uid;
+        allow read: if request.auth != null && (
+          get(/databases/$(database)/documents/rides/$(rideId)).data.passengerId == request.auth.uid ||
+          get(/databases/$(database)/documents/rides/$(rideId)).data.driverId == request.auth.uid
+        );
+      }
     }
   }
 }

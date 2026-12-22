@@ -7,7 +7,7 @@ setup_app () {  # المجلد  اسم_التطبيق_على_الجوال
     flutter create --org com.obra --project-name "$1" .
     M=android/app/src/main/AndroidManifest.xml
     if ! grep -q ACCESS_FINE_LOCATION "$M"; then
-      sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application#' "$M"
+      sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent><intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent></queries>\n    <application#' "$M"
     fi
     sed -i "s#android:label=\"[^\"]*\"#android:label=\"$2\"#" "$M"
     for G in android/app/build.gradle android/app/build.gradle.kts; do

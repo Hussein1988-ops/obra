@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:ride_shared/ride_shared.dart';
 import 'firebase_options.dart';
 import 'home_screen.dart';
@@ -16,10 +17,10 @@ class DriverApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         title: 'اوبرا سائق',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(colorSchemeSeed: Colors.orange, useMaterial3: true),
-        builder: (c, child) =>
-            Directionality(textDirection: TextDirection.rtl, child: child!),
-        home: const AuthGate(
-            role: 'driver', title: 'اوبرا سائق', home: HomeScreen()),
+        theme: buildTheme(const Color(0xFFEF6C00)),
+        locale: const Locale('ar'),
+        supportedLocales: const [Locale('ar')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: const AuthGate(role: 'driver', title: 'اوبرا سائق', home: HomeScreen()),
       );
 }

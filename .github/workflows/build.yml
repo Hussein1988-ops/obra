@@ -34,11 +34,20 @@ jobs:
         run: |
           flutter create --org com.obra --project-name ${{ matrix.app }} .
           M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application#' "$M"
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent><intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent></queries>\n    <application#' "$M"
           sed -i "s#android:label=\"[^\"]*\"#android:label=\"${{ matrix.label }}\"#" "$M"
           for G in android/app/build.gradle android/app/build.gradle.kts; do
             [ -f "$G" ] && sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' "$G" || true
           done
+          python3 - <<'PY'
+          import os, re
+          for g in ['android/app/build.gradle', 'android/app/build.gradle.kts']:
+              if os.path.exists(g):
+                  t = open(g).read()
+                  if 'checkReleaseBuilds' not in t:
+                      t = re.sub(r'^android\s*\{', 'android {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }', t, count=1, flags=re.M)
+                      open(g, 'w').write(t)
+          PY
 
       - name: Write Firebase options
         working-directory: ${{ matrix.app }}

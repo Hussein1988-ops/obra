@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:latlong2/latlong.dart';
+import 'fare.dart';
 
 enum RideStatus { requested, accepted, arrived, onTrip, completed, cancelled }
 
@@ -29,6 +30,18 @@ class Ride {
   final int fare;
   final RideStatus status;
   final LatLng? driverLocation;
+  final String rideType;
+  final int passengers;
+  final String note;
+  final String passengerName;
+  final String? driverName;
+  final String? driverPhone;
+  final String? carInfo;
+  final String? driverPhoto;
+  final String? driverWhatsapp;
+  final int? rating;
+  final String? ratingComment;
+  final DateTime? createdAt;
 
   const Ride({
     required this.id,
@@ -42,7 +55,27 @@ class Ride {
     required this.fare,
     required this.status,
     this.driverLocation,
+    this.rideType = 'economy',
+    this.passengers = 1,
+    this.note = '',
+    this.passengerName = '',
+    this.driverName,
+    this.driverPhone,
+    this.carInfo,
+    this.driverPhoto,
+    this.driverWhatsapp,
+    this.rating,
+    this.ratingComment,
+    this.createdAt,
   });
+
+  bool get isActive =>
+      status == RideStatus.requested ||
+      status == RideStatus.accepted ||
+      status == RideStatus.arrived ||
+      status == RideStatus.onTrip;
+  bool get isFinished => !isActive;
+  RideType get type => rideTypeById(rideType);
 
   factory Ride.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
     final m = d.data()!;
@@ -60,6 +93,18 @@ class Ride {
       driverLocation: m['driverLocation'] == null
           ? null
           : fromGeo(m['driverLocation'] as GeoPoint),
+      rideType: (m['rideType'] ?? 'economy') as String,
+      passengers: ((m['passengers'] ?? 1) as num).toInt(),
+      note: (m['note'] ?? '') as String,
+      passengerName: (m['passengerName'] ?? '') as String,
+      driverName: m['driverName'] as String?,
+      driverPhone: m['driverPhone'] as String?,
+      carInfo: m['carInfo'] as String?,
+      driverPhoto: m['driverPhoto'] as String?,
+      driverWhatsapp: m['driverWhatsapp'] as String?,
+      rating: (m['rating'] as num?)?.toInt(),
+      ratingComment: m['ratingComment'] as String?,
+      createdAt: (m['createdAt'] as Timestamp?)?.toDate(),
     );
   }
 
@@ -73,6 +118,10 @@ class Ride {
         'distanceKm': distanceKm,
         'fare': fare,
         'status': status.name,
+        'rideType': rideType,
+        'passengers': passengers,
+        'note': note,
+        'passengerName': passengerName,
         'createdAt': FieldValue.serverTimestamp(),
       };
 }

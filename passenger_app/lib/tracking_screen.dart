@@ -79,6 +79,11 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     style: const TextStyle(color: Colors.black54, fontSize: 13)),
             ]),
           ),
+          if (r.driverId != null && r.isActive)
+            IconButton.filledTonal(
+              onPressed: () => openRideChat(context, r, isDriver: false),
+              icon: const Icon(Icons.forum_rounded),
+            ),
           if ((r.driverWhatsapp ?? '').isNotEmpty && r.isActive)
             IconButton.filledTonal(
               onPressed: () => openWhatsApp(r.driverWhatsapp!),

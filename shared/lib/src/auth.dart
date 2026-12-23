@@ -9,11 +9,13 @@ class AuthGate extends StatelessWidget {
   final String role; // 'passenger' | 'driver'
   final String title;
   final Widget home;
+  final bool allowAdmin; // يسمح لحساب الإدارة بالدخول من هذا التطبيق
   const AuthGate({
     super.key,
     required this.role,
     required this.title,
     required this.home,
+    this.allowAdmin = false,
   });
 
   @override
@@ -24,7 +26,9 @@ class AuthGate extends StatelessWidget {
             return const Scaffold(
                 body: Center(child: CircularProgressIndicator()));
           }
-          return s.data == null ? LoginScreen(role: role, title: title) : home;
+          return s.data == null
+              ? LoginScreen(role: role, title: title, allowAdmin: allowAdmin)
+              : home;
         },
       );
 }
@@ -32,7 +36,13 @@ class AuthGate extends StatelessWidget {
 class LoginScreen extends StatefulWidget {
   final String role;
   final String title;
-  const LoginScreen({super.key, required this.role, required this.title});
+  final bool allowAdmin;
+  const LoginScreen({
+    super.key,
+    required this.role,
+    required this.title,
+    this.allowAdmin = false,
+  });
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -118,7 +128,8 @@ class _LoginScreenState extends State<LoginScreen> {
             .collection('users')
             .doc(c.user!.uid)
             .get();
-        if (d.data()?['role'] != widget.role) {
+        final r = d.data()?['role'];
+        if (r != widget.role && !(widget.allowAdmin && r == 'admin')) {
           await auth.signOut();
           if (mounted) setState(() => _error = 'هذا الحساب غير مسجل في هذا التطبيق');
         }

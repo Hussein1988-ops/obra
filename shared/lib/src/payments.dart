@@ -17,6 +17,7 @@ class PaymentConfig {
 
 class PaymentRequest {
   final String id, status, method, reference, type, note;
+  final String driverId, driverName, phone;
   final int amount;
   final DateTime? createdAt;
   const PaymentRequest({
@@ -27,6 +28,9 @@ class PaymentRequest {
     required this.type,
     required this.note,
     required this.amount,
+    this.driverId = '',
+    this.driverName = '',
+    this.phone = '',
     this.createdAt,
   });
 
@@ -42,6 +46,9 @@ class PaymentRequest {
       type: (m['type'] ?? '') as String,
       note: (m['note'] ?? '') as String,
       amount: ((m['amount'] ?? 0) as num).toInt(),
+      driverId: (m['driverId'] ?? '') as String,
+      driverName: (m['driverName'] ?? '') as String,
+      phone: (m['phone'] ?? '') as String,
       createdAt: (m['createdAt'] as Timestamp?)?.toDate(),
     );
   }

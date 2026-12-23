@@ -36,7 +36,7 @@ service cloud.firestore {
       allow update: if request.auth != null && (
         (request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['name', 'whatsapp', 'carModel', 'carColor', 'plate', 'photo'])) ||
+               .hasOnly(['name', 'whatsapp', 'carModel', 'carColor', 'plate', 'photo', 'places'])) ||
         (isAdmin()
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['subscriptionUntil']))

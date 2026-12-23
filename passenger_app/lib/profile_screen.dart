@@ -1,8 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:ride_shared/ride_shared.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final bool embedded; // true لما يكون تبويب (بدون زر رجوع)
+  const ProfileScreen({super.key, this.embedded = false});
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -38,7 +40,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() => _saving = true);
     try {
       await ProfileService.update({'name': _name.text.trim()});
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        if (widget.embedded) {
+          setState(() => _saving = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('تم الحفظ'), behavior: SnackBarBehavior.floating));
+        } else {
+          Navigator.pop(context);
+        }
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
@@ -81,6 +91,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 FilledButton(
                   onPressed: _saving ? null : _save,
                   child: const Text('حفظ'),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                  onPressed: () async {
+                    if (!widget.embedded) Navigator.pop(context);
+                    await FirebaseAuth.instance.signOut();
+                  },
+                  icon: const Icon(Icons.logout_rounded),
+                  label: const Text('تسجيل الخروج'),
                 ),
               ]),
       );

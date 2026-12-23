@@ -28,7 +28,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             if (!snap.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
-            final rides = snap.data!;
+            final rides = snap.data!.where((r) => !r.isUpcoming).toList();
             if (rides.isEmpty) {
               return const Center(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -83,6 +83,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       const SizedBox(height: 12),
                       Row(children: [
                         InfoChip(icon: r.type.icon, text: r.type.name),
+                        if (r.scheduledAt != null) ...[
+                          const SizedBox(width: 8),
+                          const InfoChip(icon: Icons.event_rounded, text: 'حجز'),
+                        ],
                         if (r.rating != null) ...[
                           const SizedBox(width: 8),
                           InfoChip(icon: Icons.star_rounded, text: '${r.rating}'),

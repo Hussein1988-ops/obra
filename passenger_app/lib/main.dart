@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:ride_shared/ride_shared.dart';
 import 'firebase_options.dart';
-import 'home_screen.dart';
+import 'main_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +21,9 @@ class PassengerApp extends StatelessWidget {
         locale: const Locale('ar'),
         supportedLocales: const [Locale('ar')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: const AuthGate(role: 'passenger', title: 'اوبرا', home: HomeScreen()),
+        home: const SplashGate(
+          title: 'اوبرا',
+          child: AuthGate(role: 'passenger', title: 'اوبرا', home: MainShell()),
+        ),
       );
 }

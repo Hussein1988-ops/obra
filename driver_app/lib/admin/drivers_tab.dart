@@ -253,7 +253,8 @@ class _DriversTabState extends State<DriversTab> {
                   child: Text('لا يوجد سائقون مطابقون', style: TextStyle(color: Colors.black54)),
                 ),
               ),
-            for (final d in list) _card(d),
+            for (var i = 0; i < list.length; i++)
+              FadeSlideIn(index: i, child: _card(list[i])),
           ]);
         },
       );

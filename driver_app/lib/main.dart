@@ -4,7 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:ride_shared/ride_shared.dart';
 import 'admin/admin_home.dart';
 import 'firebase_options.dart';
-import 'home_screen.dart';
+import 'driver_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,11 +22,15 @@ class DriverApp extends StatelessWidget {
         locale: const Locale('ar'),
         supportedLocales: const [Locale('ar')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: const AuthGate(
-          role: 'driver',
+        home: const SplashGate(
           title: 'اوبرا سائق',
-          allowAdmin: true,
-          home: RoleRouter(),
+          subtitle: 'اكسب مع كل رحلة',
+          child: AuthGate(
+            role: 'driver',
+            title: 'اوبرا سائق',
+            allowAdmin: true,
+            home: RoleRouter(),
+          ),
         ),
       );
 }
@@ -48,7 +52,7 @@ class _RoleRouterState extends State<RoleRouter> {
           if (!snap.hasData) {
             return const Scaffold(body: Center(child: CircularProgressIndicator()));
           }
-          return snap.data!.role == 'admin' ? const AdminHome() : const HomeScreen();
+          return snap.data!.role == 'admin' ? const AdminHome() : const DriverShell();
         },
       );
 }

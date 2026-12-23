@@ -1,8 +1,11 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:ride_shared/ride_shared.dart';
+import 'subscription_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final bool embedded; // true لما يكون تبويب (بدون زر رجوع)
+  const ProfileScreen({super.key, this.embedded = false});
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -69,7 +72,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         'plate': _plate.text.trim(),
         'photo': _photo,
       });
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        if (widget.embedded) {
+          setState(() => _saving = false);
+          _toast('تم الحفظ');
+        } else {
+          Navigator.pop(context);
+        }
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
@@ -116,7 +126,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ]),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 18),
+                _SubscriptionCard(),
+                const SizedBox(height: 18),
                 _f(_name, 'الاسم الثلاثي', Icons.person_outline_rounded),
                 InputDecorator(
                   decoration: const InputDecoration(
@@ -135,6 +147,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _f(_plate, 'رقم اللوحة', Icons.pin_outlined),
                 const SizedBox(height: 10),
                 FilledButton(onPressed: _saving ? null : _save, child: const Text('حفظ')),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                  onPressed: () async {
+                    if (!widget.embedded) Navigator.pop(context);
+                    await FirebaseAuth.instance.signOut();
+                  },
+                  icon: const Icon(Icons.logout_rounded),
+                  label: const Text('تسجيل الخروج'),
+                ),
               ]),
+      );
+}
+
+
+/// بطاقة حالة الاشتراك (تتحدث مباشرة) وتفتح شاشة الاشتراك.
+class _SubscriptionCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => StreamBuilder<UserProfile>(
+        stream: ProfileService.watch(),
+        builder: (context, snap) {
+          final p = snap.data;
+          if (p == null) return const SizedBox.shrink();
+          final active = p.subscriptionActive;
+          final color = active ? const Color(0xFF2E7D32) : const Color(0xFFD84315);
+          return InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+            ),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [color, Color.lerp(color, Colors.black, 0.3)!]),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(children: [
+                Icon(active ? Icons.verified_rounded : Icons.lock_outline_rounded,
+                    color: Colors.white, size: 34),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(active ? 'اشتراكك فعّال' : 'الاشتراك غير فعّال',
+                        style: const TextStyle(
+                            color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                    Text(
+                      active
+                          ? 'ينتهي ${fmtDate(p.subscriptionUntil!)} (متبقي ${p.daysLeft} يوم)'
+                          : 'اضغط للتفعيل أو التجديد',
+                      style: const TextStyle(color: Colors.white70, fontSize: 13),
+                    ),
+                  ]),
+                ),
+                const Icon(Icons.chevron_left_rounded, color: Colors.white),
+              ]),
+            ),
+          );
+        },
       );
 }

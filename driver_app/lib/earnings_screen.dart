@@ -59,6 +59,31 @@ class _EarningsScreenState extends State<EarningsScreen> {
               _statCard('آخر 7 أيام', week, Icons.date_range_rounded),
               const SizedBox(height: 10),
               _statCard('الإجمالي', all, Icons.account_balance_wallet_rounded),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE3E8EA)),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('أرباح آخر 7 أيام',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 16),
+                  WeekBars(
+                    values: [
+                      for (var i = 6; i >= 0; i--)
+                        statsFor(rides, (d) => isSameDay(d, now.subtract(Duration(days: i)))).total
+                    ],
+                    labels: [
+                      for (var i = 6; i >= 0; i--)
+                        const ['إث', 'ثل', 'أر', 'خم', 'جم', 'سب', 'أح']
+                            [now.subtract(Duration(days: i)).weekday - 1]
+                    ],
+                  ),
+                ]),
+              ),
               if (avg != null) ...[
                 const SizedBox(height: 10),
                 Container(

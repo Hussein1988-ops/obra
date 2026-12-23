@@ -6,8 +6,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:ride_shared/ride_shared.dart';
 import 'active_ride_screen.dart';
-import 'earnings_screen.dart';
-import 'profile_screen.dart';
 import 'stats.dart';
 import 'subscription_screen.dart';
 
@@ -19,7 +17,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   static const _radiusKm = 10.0;
-  final _key = GlobalKey<ScaffoldState>();
   final _repo = RideRepository();
   final _map = MapController();
   final _uid = FirebaseAuth.instance.currentUser!.uid;
@@ -84,9 +81,10 @@ class _HomeScreenState extends State<HomeScreen> {
       final rides = await _myRides.first;
       final active = rides
           .where((r) =>
-              r.status == RideStatus.accepted ||
-              r.status == RideStatus.arrived ||
-              r.status == RideStatus.onTrip)
+              (r.status == RideStatus.accepted ||
+                  r.status == RideStatus.arrived ||
+                  r.status == RideStatus.onTrip) &&
+              !r.isUpcoming)
           .toList();
       if (active.isNotEmpty && mounted) {
         Navigator.push(
@@ -165,6 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_me == null) return [];
     const d = Distance();
     final l = _requests
+        .where((r) => !r.isUpcoming)
         .map((r) => (r, d.distance(_me!, r.pickup) / 1000))
         .where((e) => e.$2 <= _radiusKm)
         .toList();
@@ -187,6 +186,10 @@ class _HomeScreenState extends State<HomeScreen> {
             InfoChip(icon: r.type.icon, text: r.type.name),
             const SizedBox(width: 8),
             InfoChip(icon: Icons.people_alt_outlined, text: '${r.passengers}'),
+            if (r.scheduledAt != null) ...[
+              const SizedBox(width: 8),
+              InfoChip(icon: Icons.event_rounded, text: fmtHm(r.scheduledAt!)),
+            ],
             const Spacer(),
             Text(iqd(r.fare),
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -285,6 +288,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: StatBox(
                       label: 'رحلات اليوم',
                       value: '${today.trips}',
+                      number: today.trips,
                       icon: Icons.directions_car_rounded),
                 ),
                 const SizedBox(width: 12),
@@ -292,6 +296,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: StatBox(
                       label: 'أرباح اليوم',
                       value: iqd(today.total),
+                      number: today.total,
+                      format: iqd,
                       icon: Icons.payments_rounded),
                 ),
               ]);
@@ -346,76 +352,12 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _drawer(ColorScheme cs) => Drawer(
-        child: Column(children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 60, 20, 24),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [cs.primary, Color.lerp(cs.primary, Colors.black, 0.35)!],
-              ),
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              UserAvatar(photo: _profile?.photo, radius: 32),
-              const SizedBox(height: 12),
-              Text(_profile?.name ?? '',
-                  style: const TextStyle(
-                      color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-              Text(_profile?.carInfo ?? '',
-                  style: const TextStyle(color: Colors.white70)),
-            ]),
-          ),
-          ListTile(
-            leading: const Icon(Icons.account_balance_wallet_outlined),
-            title: const Text('الأرباح والرحلات'),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => const EarningsScreen()));
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.workspace_premium_outlined),
-            title: const Text('الاشتراك'),
-            subtitle: Text(_subscribed
-                ? 'فعّال حتى ${fmtDate(_profile!.subscriptionUntil!)}'
-                : 'غير مفعّل'),
-            onTap: () {
-              Navigator.pop(context);
-              _openSubscription();
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.person_outline_rounded),
-            title: const Text('حسابي وسيارتي'),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
-            },
-          ),
-          const Spacer(),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.logout_rounded, color: Colors.red),
-            title: const Text('تسجيل الخروج', style: TextStyle(color: Colors.red)),
-            onTap: () async {
-              await _goOffline();
-              await FirebaseAuth.instance.signOut();
-            },
-          ),
-          const SizedBox(height: 12),
-        ]),
-      );
-
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      key: _key,
-      drawer: _drawer(cs),
       body: Stack(children: [
+
         FlutterMap(
           mapController: _map,
           options: MapOptions(
@@ -438,18 +380,11 @@ class _HomeScreenState extends State<HomeScreen> {
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Row(children: [
-              MapButton(
-                  icon: Icons.menu_rounded, onTap: () => _key.currentState?.openDrawer()),
-              const SizedBox(width: 10),
-              Expanded(
-                child: StatusPill(
-                  text: _online ? 'متصل - بانتظار الطلبات' : 'غير متصل',
-                  color: _online ? const Color(0xFF2E7D32) : Colors.grey,
-                  icon: _online ? Icons.circle : Icons.circle_outlined,
-                ),
-              ),
-            ]),
+            child: StatusPill(
+              text: _online ? 'متصل - بانتظار الطلبات' : 'غير متصل',
+              color: _online ? const Color(0xFF2E7D32) : Colors.grey,
+              icon: _online ? Icons.circle : Icons.circle_outlined,
+            ),
           ),
         ),
         Align(

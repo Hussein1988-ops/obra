@@ -16,3 +16,4 @@ export 'src/payments.dart';
 export 'src/photo_picker.dart';
 export 'src/chat.dart';
 export 'src/chat_screens.dart';
+export 'src/splash.dart';

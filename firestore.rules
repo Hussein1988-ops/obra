@@ -2,22 +2,45 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // حساب الإدارة؟ (role = admin، يتحدد يدوياً من لوحة Firebase فقط)
+    function isAdmin() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
     // السائق عنده اشتراك فعّال؟
     function driverActive() {
       let u = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
       return u.role == 'driver' && 'subscriptionUntil' in u && u.subscriptionUntil > request.time;
     }
 
+    // مشارك بالمحادثة؟ (أو إدارة لمحادثات الدعم)
+    function chatAccess(chatId) {
+      let c = get(/databases/$(database)/documents/chats/$(chatId)).data;
+      return request.auth.uid in c.members || (c.kind == 'support' && isAdmin());
+    }
+
+    // محادثة رحلة: لازم المشاركين هم راكب وسائق الرحلة نفسها
+    function rideChatOk(data) {
+      let r = get(/databases/$(database)/documents/rides/$(data.rideId)).data;
+      return data.members.size() == 2
+        && r.passengerId in data.members
+        && r.driverId in data.members;
+    }
+
     match /users/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      // ما يقدر أحد يكتب subscriptionUntil من التطبيق، فقط الإدارة من لوحة Firebase
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow create: if request.auth != null && request.auth.uid == uid
         && request.resource.data.role in ['passenger', 'driver']
         && request.resource.data.keys().hasOnly(
              ['role', 'name', 'phone', 'whatsapp', 'carModel', 'carColor', 'plate', 'photo']);
-      allow update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'whatsapp', 'carModel', 'carColor', 'plate', 'photo']);
+      allow update: if request.auth != null && (
+        (request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['name', 'whatsapp', 'carModel', 'carColor', 'plate', 'photo'])) ||
+        (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['subscriptionUntil']))
+      );
     }
 
     match /config/{doc} {
@@ -25,15 +48,24 @@ service cloud.firestore {
     }
 
     match /payments/{id} {
-      allow read: if request.auth != null && resource.data.driverId == request.auth.uid;
-      allow create: if request.auth != null
-        && request.resource.data.driverId == request.auth.uid
-        && request.resource.data.status == 'pending'
-        && request.resource.data.amount is int
-        && request.resource.data.amount > 0
-        && request.resource.data.keys().hasOnly(
-             ['driverId', 'driverName', 'phone', 'amount', 'type', 'method',
-              'reference', 'status', 'createdAt']);
+      allow read: if request.auth != null
+        && (resource.data.driverId == request.auth.uid || isAdmin());
+      allow create: if request.auth != null && (
+        (request.resource.data.driverId == request.auth.uid
+          && request.resource.data.status == 'pending'
+          && request.resource.data.amount is int
+          && request.resource.data.amount > 0
+          && request.resource.data.keys().hasOnly(
+               ['driverId', 'driverName', 'phone', 'amount', 'type', 'method',
+                'reference', 'status', 'createdAt'])) ||
+        (isAdmin()
+          && request.resource.data.keys().hasOnly(
+               ['driverId', 'driverName', 'phone', 'amount', 'type', 'method',
+                'reference', 'status', 'createdAt', 'reviewedBy', 'reviewedAt']))
+      );
+      allow update: if request.auth != null && isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'note', 'reviewedBy', 'reviewedAt']);
     }
 
     match /rides/{rideId} {
@@ -48,17 +80,14 @@ service cloud.firestore {
         && request.resource.data.status == 'requested';
 
       allow update: if request.auth != null && (
-        // الراكب: يلغي أو يقيّم فقط
         (resource.data.passengerId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'rating', 'ratingComment'])
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
               || request.resource.data.status == 'cancelled')) ||
-        // السائق المعيّن: الحالة وموقعه فقط
         (resource.data.driverId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'driverLocation'])) ||
-        // سائق باشتراك فعّال يقبل طلب مفتوح
         (resource.data.status == 'requested'
           && driverActive()
           && request.resource.data.status == 'accepted'
@@ -76,6 +105,40 @@ service cloud.firestore {
           get(/databases/$(database)/documents/rides/$(rideId)).data.passengerId == request.auth.uid ||
           get(/databases/$(database)/documents/rides/$(rideId)).data.driverId == request.auth.uid
         );
+      }
+    }
+
+    // المحادثات: kind = ride (راكب وسائق) أو support (مستخدم والإدارة)
+    match /chats/{chatId} {
+      allow read: if request.auth != null && (
+        request.auth.uid in resource.data.members ||
+        (resource.data.kind == 'support' && isAdmin())
+      );
+
+      allow create: if request.auth != null && (
+        (request.resource.data.kind == 'support'
+          && request.resource.data.members.size() == 1
+          && request.resource.data.userId == request.resource.data.members[0]
+          && (request.resource.data.userId == request.auth.uid || isAdmin())) ||
+        (request.resource.data.kind == 'ride'
+          && request.auth.uid in request.resource.data.members
+          && rideChatOk(request.resource.data))
+      );
+
+      allow update: if request.auth != null
+        && (request.auth.uid in resource.data.members
+            || (resource.data.kind == 'support' && isAdmin()))
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['lastMessage', 'lastSender', 'lastAt', 'seen', 'names', 'userName']);
+
+      match /messages/{mid} {
+        allow read: if request.auth != null && chatAccess(chatId);
+        allow create: if request.auth != null && chatAccess(chatId)
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['senderId', 'text', 'createdAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000;
       }
     }
   }

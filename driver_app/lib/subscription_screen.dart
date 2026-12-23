@@ -9,7 +9,7 @@ class SubscriptionScreen extends StatefulWidget {
 }
 
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
-  static const _methods = ['زين كاش', 'كي كارد', 'تحويل مصرفي', 'نقداً للمكتب'];
+  static const _methods = ['ماستر كارد', 'زين كاش', 'كي كارد', 'تحويل مصرفي', 'نقداً للمكتب'];
   final _ref = TextEditingController();
   late final Stream<List<PaymentRequest>> _payments = PaymentService.watchMine();
   PaymentConfig _cfg = const PaymentConfig();

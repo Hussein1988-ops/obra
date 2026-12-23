@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:ride_shared/ride_shared.dart';
+import 'admin/admin_home.dart';
 import 'firebase_options.dart';
 import 'home_screen.dart';
 
@@ -21,6 +22,33 @@ class DriverApp extends StatelessWidget {
         locale: const Locale('ar'),
         supportedLocales: const [Locale('ar')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: const AuthGate(role: 'driver', title: 'اوبرا سائق', home: HomeScreen()),
+        home: const AuthGate(
+          role: 'driver',
+          title: 'اوبرا سائق',
+          allowAdmin: true,
+          home: RoleRouter(),
+        ),
+      );
+}
+
+/// حساب الإدارة (role = admin) يفتح لوحة الإدارة، والباقي يفتح تطبيق السائق.
+class RoleRouter extends StatefulWidget {
+  const RoleRouter({super.key});
+  @override
+  State<RoleRouter> createState() => _RoleRouterState();
+}
+
+class _RoleRouterState extends State<RoleRouter> {
+  late final Stream<UserProfile> _stream = ProfileService.watch();
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<UserProfile>(
+        stream: _stream,
+        builder: (context, snap) {
+          if (!snap.hasData) {
+            return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          }
+          return snap.data!.role == 'admin' ? const AdminHome() : const HomeScreen();
+        },
       );
 }

@@ -105,6 +105,11 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
                   style: const TextStyle(color: Colors.black54, fontSize: 13)),
             ]),
           ),
+          if (r.isActive)
+            IconButton.filledTonal(
+              onPressed: () => openRideChat(context, r, isDriver: true),
+              icon: const Icon(Icons.forum_rounded),
+            ),
           if (_phone != null && r.isActive)
             IconButton.filled(
               onPressed: () => callNumber(_phone!),

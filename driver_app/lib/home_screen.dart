@@ -462,6 +462,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 child: Row(children: [
                   Column(mainAxisSize: MainAxisSize.min, children: [
+                    ChatButton(
+                        myId: _uid, myName: _profile?.name ?? '', isDriver: true),
+                    const SizedBox(height: 10),
                     MapButton(
                       icon: Icons.layers_outlined,
                       onTap: () {

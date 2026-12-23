@@ -42,6 +42,7 @@ class Ride {
   final int? rating;
   final String? ratingComment;
   final DateTime? createdAt;
+  final DateTime? scheduledAt; // حجز موعد لاحق
 
   const Ride({
     required this.id,
@@ -67,6 +68,7 @@ class Ride {
     this.rating,
     this.ratingComment,
     this.createdAt,
+    this.scheduledAt,
   });
 
   bool get isActive =>
@@ -75,6 +77,12 @@ class Ride {
       status == RideStatus.arrived ||
       status == RideStatus.onTrip;
   bool get isFinished => !isActive;
+
+  /// حجز مسبق لسه بعيد (أكثر من 20 دقيقة). يصير رحلة عادية قبل الموعد بـ 20 دقيقة.
+  bool get isUpcoming =>
+      isActive &&
+      scheduledAt != null &&
+      scheduledAt!.isAfter(DateTime.now().add(const Duration(minutes: 20)));
   RideType get type => rideTypeById(rideType);
 
   factory Ride.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
@@ -105,6 +113,7 @@ class Ride {
       rating: (m['rating'] as num?)?.toInt(),
       ratingComment: m['ratingComment'] as String?,
       createdAt: (m['createdAt'] as Timestamp?)?.toDate(),
+      scheduledAt: (m['scheduledAt'] as Timestamp?)?.toDate(),
     );
   }
 
@@ -123,5 +132,6 @@ class Ride {
         'note': note,
         'passengerName': passengerName,
         'createdAt': FieldValue.serverTimestamp(),
+        if (scheduledAt != null) 'scheduledAt': Timestamp.fromDate(scheduledAt!),
       };
 }

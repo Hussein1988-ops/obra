@@ -1,9 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:latlong2/latlong.dart';
+import 'geocoding_service.dart';
 
 class UserProfile {
   final String name, phone, role, carModel, carColor, plate, whatsapp, photo;
   final DateTime? subscriptionUntil;
+  final Place? savedHome;
+  final Place? savedWork;
   const UserProfile({
     this.name = '',
     this.phone = '',
@@ -14,6 +18,8 @@ class UserProfile {
     this.whatsapp = '',
     this.photo = '',
     this.subscriptionUntil,
+    this.savedHome,
+    this.savedWork,
   });
 
   factory UserProfile.fromMap(Map<String, dynamic>? m) => UserProfile(
@@ -26,7 +32,16 @@ class UserProfile {
         whatsapp: (m?['whatsapp'] ?? '') as String,
         photo: (m?['photo'] ?? '') as String,
         subscriptionUntil: (m?['subscriptionUntil'] as Timestamp?)?.toDate(),
+        savedHome: _place((m?['places'] as Map?)?['home']),
+        savedWork: _place((m?['places'] as Map?)?['work']),
       );
+
+  static Place? _place(dynamic v) {
+    if (v is! Map) return null;
+    final lat = v['lat'], lon = v['lon'];
+    if (lat is! num || lon is! num) return null;
+    return Place((v['n'] ?? '') as String, LatLng(lat.toDouble(), lon.toDouble()));
+  }
 
   String get carInfo => [carModel, carColor, plate]
       .where((e) => e.trim().isNotEmpty)
@@ -57,4 +72,9 @@ class ProfileService {
       _ref.snapshots().map((s) => UserProfile.fromMap(s.data()));
 
   static Future<void> update(Map<String, dynamic> data) => _ref.update(data);
+
+  /// يحفظ مكان مفضل: key = home أو work
+  static Future<void> savePlace(String key, Place p) => _ref.update({
+        'places.$key': {'n': p.name, 'lat': p.point.latitude, 'lon': p.point.longitude},
+      });
 }

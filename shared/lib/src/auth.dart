@@ -26,9 +26,89 @@ class AuthGate extends StatelessWidget {
             return const Scaffold(
                 body: Center(child: CircularProgressIndicator()));
           }
-          return s.data == null
-              ? LoginScreen(role: role, title: title, allowAdmin: allowAdmin)
-              : home;
+          final user = s.data;
+          if (user == null) return LoginScreen(role: role, title: title);
+          return _RoleCheck(uid: user.uid, role: role, allowAdmin: allowAdmin, home: home);
+        },
+      );
+}
+
+/// يتأكد أن نوع الحساب يناسب هذا التطبيق. إذا لا، يعرض رسالة واضحة وزر تسجيل خروج.
+class _RoleCheck extends StatefulWidget {
+  final String uid, role;
+  final bool allowAdmin;
+  final Widget home;
+  const _RoleCheck({
+    required this.uid,
+    required this.role,
+    required this.allowAdmin,
+    required this.home,
+  });
+  @override
+  State<_RoleCheck> createState() => _RoleCheckState();
+}
+
+class _RoleCheckState extends State<_RoleCheck> {
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _stream =
+      FirebaseFirestore.instance.collection('users').doc(widget.uid).snapshots();
+
+  Widget _screen({required Widget top, required String message, bool logout = true}) =>
+      Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Center(child: top),
+                const SizedBox(height: 18),
+                Text(message,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 16, height: 1.6)),
+                const SizedBox(height: 22),
+                if (logout)
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                    onPressed: () => FirebaseAuth.instance.signOut(),
+                    icon: const Icon(Icons.logout_rounded),
+                    label: const Text('تسجيل الخروج'),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) =>
+      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: _stream,
+        builder: (context, s) {
+          if (s.hasError) {
+            return _screen(
+              top: const Icon(Icons.cloud_off_rounded, size: 60, color: Colors.black38),
+              message: 'تعذر تحميل بيانات الحساب. تأكد من الإنترنت ثم أعد فتح التطبيق.',
+            );
+          }
+          final role = s.data?.data()?['role'];
+          if (role == null) {
+            // الحساب لسا ينشأ (تسجيل جديد) أو يتحمل
+            return _screen(
+              top: const CircularProgressIndicator(),
+              message: 'جاري تجهيز الحساب...',
+            );
+          }
+          final ok = role == widget.role || (widget.allowAdmin && role == 'admin');
+          if (!ok) {
+            return _screen(
+              top: const Icon(Icons.block_rounded, size: 64, color: Colors.red),
+              message: role == 'driver'
+                  ? 'هذا الحساب مسجل كسائق. استخدم تطبيق السائق.'
+                  : role == 'passenger'
+                      ? 'هذا الحساب مسجل كراكب. استخدم تطبيق الراكب.'
+                      : 'هذا الحساب غير مسجل في هذا التطبيق.',
+            );
+          }
+          return widget.home;
         },
       );
 }
@@ -36,13 +116,7 @@ class AuthGate extends StatelessWidget {
 class LoginScreen extends StatefulWidget {
   final String role;
   final String title;
-  final bool allowAdmin;
-  const LoginScreen({
-    super.key,
-    required this.role,
-    required this.title,
-    this.allowAdmin = false,
-  });
+  const LoginScreen({super.key, required this.role, required this.title});
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -122,17 +196,7 @@ class _LoginScreenState extends State<LoginScreen> {
           },
         });
       } else {
-        final c = await auth.signInWithEmailAndPassword(
-            email: email, password: _pass.text);
-        final d = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(c.user!.uid)
-            .get();
-        final r = d.data()?['role'];
-        if (r != widget.role && !(widget.allowAdmin && r == 'admin')) {
-          await auth.signOut();
-          if (mounted) setState(() => _error = 'هذا الحساب غير مسجل في هذا التطبيق');
-        }
+        await auth.signInWithEmailAndPassword(email: email, password: _pass.text);
       }
     } on FirebaseAuthException catch (e) {
       if (mounted) setState(() => _error = _msg(e.code));
@@ -207,11 +271,17 @@ class _LoginScreenState extends State<LoginScreen> {
               borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
             ),
             child: Column(children: [
-              Container(
-                width: 84,
-                height: 84,
-                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: Icon(Icons.local_taxi_rounded, size: 46, color: cs.primary),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.elasticOut,
+                builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                child: Container(
+                  width: 84,
+                  height: 84,
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                  child: Icon(Icons.local_taxi_rounded, size: 46, color: cs.primary),
+                ),
               ),
               const SizedBox(height: 16),
               Text(widget.title,
@@ -224,7 +294,8 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ]),
           ),
-          Padding(
+          FadeSlideIn(
+            child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(_register ? 'إنشاء حساب جديد' : 'تسجيل الدخول',
@@ -265,6 +336,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Text(_register ? 'عندي حساب، تسجيل الدخول' : 'ما عندي حساب، إنشاء حساب جديد'),
               ),
             ]),
+          ),
           ),
         ]),
       ),

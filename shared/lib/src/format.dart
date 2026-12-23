@@ -22,3 +22,15 @@ DateTime addMonths(DateTime d, int n) {
   final day = d.day > last ? last : d.day;
   return DateTime(y, m, day, d.hour, d.minute, d.second);
 }
+
+/// وقت متبقي بصيغة مفهومة (للحجوزات).
+String untilText(DateTime d) {
+  final diff = d.difference(DateTime.now());
+  if (diff.isNegative) return 'حان الموعد';
+  final days = diff.inDays;
+  final hours = diff.inHours % 24;
+  final mins = diff.inMinutes % 60;
+  if (days > 0) return 'بعد $days يوم${hours > 0 ? ' و$hours ساعة' : ''}';
+  if (diff.inHours > 0) return 'بعد ${diff.inHours} ساعة${mins > 0 ? ' و$mins دقيقة' : ''}';
+  return 'بعد ${diff.inMinutes} دقيقة';
+}

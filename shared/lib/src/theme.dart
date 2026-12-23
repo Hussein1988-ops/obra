@@ -12,6 +12,14 @@ ThemeData buildTheme(Color seed) {
     colorScheme: cs,
     scaffoldBackgroundColor: const Color(0xFFF5F7F8),
     appBarTheme: const AppBarTheme(centerTitle: true, scrolledUnderElevation: 0),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 68,
+      elevation: 10,
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: cs.primaryContainer,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),

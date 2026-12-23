@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'chat.dart';
 import 'format.dart';
 import 'ride.dart';
+import 'widgets.dart';
 
 const passengerQuickReplies = ['أنا بالانتظار', 'وين وصلت؟', 'ممكن تتصل بي؟', 'شكراً'];
 const driverQuickReplies = ['أنا بالطريق إليك', 'وصلت', 'ممكن موقعك بالضبط؟', 'شكراً'];
@@ -238,10 +239,14 @@ class _ChatScreenState extends State<ChatScreen> {
                   !seenAt.isBefore(m.createdAt!);
               final newDay = m.createdAt != null &&
                   (older?.createdAt == null || !isSameDay(older!.createdAt!, m.createdAt!));
-              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (newDay) _daySeparator(m.createdAt!),
-                _bubble(m, mine, isSeen, cs),
-              ]);
+              return Column(
+                key: ValueKey(m.id),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (newDay) _daySeparator(m.createdAt!),
+                  FadeSlideIn(dy: 10, child: _bubble(m, mine, isSeen, cs)),
+                ],
+              );
             },
           );
         },
